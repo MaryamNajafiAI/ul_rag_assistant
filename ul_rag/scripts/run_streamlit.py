@@ -1,11 +1,12 @@
 #!/usr/bin/env python
 import os
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 import uuid
 
 import streamlit as st
 
+from ul_rag_assistant.ul_rag.config import get_settings
 from ul_rag_assistant.ul_rag.interfaces.chat_session import RAGChatSession
 
 
@@ -15,7 +16,7 @@ APP_DESCRIPTION = (
     "This assistant uses a retrieval-augmented generation (RAG) pipeline over UL content."
 )
 
-LOG_DIR = "/home/maryam_najafi/ul_bot/ul_rag_assistant/logs"
+LOG_DIR = str(get_settings().log_dir)
 LOG_FILE = os.path.join(LOG_DIR, "streamlit_chats.jsonl")
 
 
@@ -39,7 +40,7 @@ def append_chat_log(
       - citations (for assistant turns)
     """
     os.makedirs(LOG_DIR, exist_ok=True)
-    ts = datetime.utcnow().isoformat() + "Z"
+    ts = datetime.now(timezone.utc).isoformat()
 
     base = {
         "session_id": session.session_id,
@@ -128,23 +129,28 @@ def main():
 
         if st.button("Reset conversation"):
             st.session_state.pop("ul_rag_session", None)
-            st.experimental_rerun()
+            st.rerun()
 
         st.markdown("---")
-        st.subheader("Logs")
+        st.subheader("Transcript")
 
-        # Optional: simple check to see if log file exists
-        if os.path.exists(LOG_FILE):
-            with open(LOG_FILE, "r", encoding="utf-8") as f:
-                log_data = f.read()
+        # Only this browser session's own conversation; the server-side log of all
+        # sessions stays on the server.
+        current = st.session_state.get("ul_rag_session")
+        if current is not None and current.history:
+            transcript = "\n".join(
+                json.dumps({"role": t.role, "content": t.content, "citations": t.citations},
+                           ensure_ascii=False)
+                for t in current.history
+            )
             st.download_button(
-                label="Download chat logs (JSONL)",
-                data=log_data,
-                file_name="streamlit_chats.jsonl",
+                label="Download this conversation (JSONL)",
+                data=transcript,
+                file_name="ul_rag_conversation.jsonl",
                 mime="application/json",
             )
         else:
-            st.caption("No logs yet. Start chatting to create log entries.")
+            st.caption("Start chatting to download your conversation.")
 
     # ---------- Main chat ----------
     session = get_session(mode=mode, locale=locale)

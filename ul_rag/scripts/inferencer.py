@@ -97,6 +97,11 @@ def main():
         help="Locale string (default: IE).",
     )
     parser.add_argument(
+        "question",
+        nargs="*",
+        help="Question to ask (default: an example question).",
+    )
+    parser.add_argument(
         "--no-citations",
         action="store_true",
         help="Do not show citations in the output.",
@@ -113,7 +118,7 @@ def main():
     )
 
     args = parser.parse_args()
-    question = "compare lero with research ireland and csis"
+    question = " ".join(args.question) or "compare lero with research ireland and csis"
 
     resp = infer(
         question=question,

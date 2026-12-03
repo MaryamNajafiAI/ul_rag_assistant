@@ -1,0 +1,9 @@
+-r requirements.txt
+pytest>=8.1.0
+
+# Evaluation (ul_rag/evaluation)
+ragas
+deepeval
+datasets
+pandas
+openpyxl

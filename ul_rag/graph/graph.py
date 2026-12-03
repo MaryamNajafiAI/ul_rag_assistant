@@ -139,6 +139,15 @@ def generate_node(state: ULState) -> ULState:
     }
 
 
+def _after_safety(state: ULState) -> str:
+    return "end" if state.get("answer") is not None else "route"
+
+
+def _after_route(state: ULState) -> str:
+    query_type = (state.get("plan") or {}).get("query_type", "general")
+    return "generate" if query_type in ("chitchat", "nonsense") else "retrieve"
+
+
 def build_ul_graph():
     workflow = StateGraph(ULState)
     workflow.add_node("safety", safety_node)
@@ -147,8 +156,15 @@ def build_ul_graph():
     workflow.add_node("generate", generate_node)
 
     workflow.set_entry_point("safety")
-    workflow.add_edge("safety", "route")
-    workflow.add_edge("route", "retrieve")
+    # A safety escalation already holds the answer: stop before the question is routed
+    # (an LLM call) or retrieved.
+    workflow.add_conditional_edges(
+        "safety", _after_safety, {"end": END, "route": "route"}
+    )
+    # Small talk and nonsense need no retrieval.
+    workflow.add_conditional_edges(
+        "route", _after_route, {"retrieve": "retrieve", "generate": "generate"}
+    )
     workflow.add_edge("retrieve", "generate")
     workflow.add_edge("generate", END)
     return workflow.compile()

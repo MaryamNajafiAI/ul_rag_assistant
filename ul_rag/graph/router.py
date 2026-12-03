@@ -127,6 +127,7 @@ class Router:
             max_chunks_int = int(max_chunks)
         except Exception:
             max_chunks_int = 8
+        max_chunks_int = max(1, min(max_chunks_int, 20))
 
         dh = data.get("domain_hint")
         domain_hint = dh if isinstance(dh, str) and dh else None

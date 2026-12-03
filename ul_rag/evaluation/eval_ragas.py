@@ -50,8 +50,20 @@ def build_ragas_dataset(eval_data: List[Dict[str, Any]]) -> Dataset:
 
 
 def main():
-    eval_path = "/home/maryam_najafi/ul_bot/ul_rag_assistant/data/eval/ul_eval.jsonl"
-    eval_data = load_eval_data(eval_path)
+    import argparse
+    from pathlib import Path
+
+    from ul_rag_assistant.ul_rag.config import get_settings
+
+    default_eval = get_settings().eval_path
+    parser = argparse.ArgumentParser(description="RAGAS evaluation of the UL RAG pipeline.")
+    parser.add_argument("--eval_path", type=Path, default=default_eval,
+                        help="JSONL with {question, ground_truth} per line (default: EVAL_PATH).")
+    parser.add_argument("--max_rows", type=int, default=20, help="Number of questions to evaluate.")
+    parser.add_argument("--out", type=Path, default=default_eval.with_name("ragas_result.xlsx"))
+    args = parser.parse_args()
+
+    eval_data = load_eval_data(str(args.eval_path), max_rows=args.max_rows)
     ragas_ds = build_ragas_dataset(eval_data)
 
     metrics = [
@@ -68,7 +80,8 @@ def main():
     print(df.mean(numeric_only=True))
 
 
-    df.to_excel("/home/maryam_najafi/ul_bot/ul_rag_assistant/data/eval/ragas_result.xlsx")
+    df.to_excel(args.out)
+    print(f"Saved per-question scores to {args.out}")
 
 
 if __name__ == "__main__":

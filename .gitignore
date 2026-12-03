@@ -1,16 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
 .venv/
 env/
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
-*.DS_Store
-../.env
-storage/index/*
-storage/logs/*
+.pytest_cache/
+
+# Editors and OS
 .idea/
 .vscode/
+.DS_Store
+
+# Secrets
 .env
-data
-storage
-logs
+
+# Generated data, indexes and logs (the crawl seed list is versioned)
+data/*
+!data/ul/
+data/ul/*
+!data/ul/ul_seeds.jsonl
+storage/
+logs/
+*.zip

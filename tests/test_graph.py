@@ -1,10 +1,15 @@
-from ul_rag.graph.graph import run_ul_rag
+import pytest
+
+from ul_rag_assistant.ul_rag.config import get_settings
+
+pytestmark = pytest.mark.skipif(
+    not get_settings().index_path.exists(),
+    reason="needs a built index: run `make crawl index` first",
+)
 
 
-def test_run_ul_rag_shape():
+def test_run_ul_rag_returns_answer_citations_meta_and_plan():
+    from ul_rag_assistant.ul_rag.graph.graph import run_ul_rag
+
     resp = run_ul_rag("When do spring exams start?")
-    assert isinstance(resp, dict)
-    assert "answer" in resp
-    assert "citations" in resp
-    assert "meta" in resp
-    assert "plan" in resp
+    assert {"answer", "citations", "meta", "plan"} <= resp.keys()

@@ -13,6 +13,7 @@ per-question results into an Excel file.
 """
 
 import json
+import math
 from itertools import islice
 from typing import List, Dict, Any
 
@@ -52,8 +53,18 @@ def load_eval_data(path: str, max_rows:int=20) -> List[Dict[str, Any]]:
 
 
 def main():
-    eval_path = "/home/maryam_najafi/ul_bot/ul_rag_assistant/data/eval/ul_eval.jsonl"
-    out_excel = "/home/maryam_najafi/ul_bot/ul_rag_assistant/data/eval/deepeval_results.xlsx"
+    import argparse
+    from pathlib import Path
+
+    from ul_rag_assistant.ul_rag.config import get_settings
+
+    default_eval = get_settings().eval_path
+    parser = argparse.ArgumentParser(description="DeepEval RAG-triad evaluation of the UL RAG pipeline.")
+    parser.add_argument("--eval_path", type=Path, default=default_eval,
+                        help="JSONL with {question, ground_truth} per line (default: EVAL_PATH).")
+    parser.add_argument("--out", type=Path, default=default_eval.with_name("deepeval_results.xlsx"))
+    args = parser.parse_args()
+    eval_path, out_excel = str(args.eval_path), str(args.out)
 
     eval_data = load_eval_data(eval_path)
     print(f"Loaded {len(eval_data)} eval questions from {eval_path}")
@@ -123,7 +134,8 @@ def main():
     # 6) Print averages (ignoring failed / None scores)
     if not df.empty:
         def safe_mean(col: str) -> float:
-            vals = [v for v in df[col] if isinstance(v, (int, float, float))]
+            vals = [float(v) for v in df[col]
+                    if isinstance(v, (int, float)) and not math.isnan(v)]
             return sum(vals) / len(vals) if vals else 0.0
 
         avg_ans_rel = safe_mean("answer_relevancy_score")

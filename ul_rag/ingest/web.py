@@ -81,10 +81,13 @@ from urllib.parse import urljoin, urlparse
 import httpx
 from bs4 import BeautifulSoup
 from tqdm import tqdm
+ALLOWED_DOMAINS = ("ul.ie", "lero.ie")
+
+
 def is_ul_url(url: str) -> bool:
-    # Only follow URLs that belong to UL or whitelisted domains
-    parsed = urlparse(url)
-    return parsed.netloc.endswith("ul.ie") or parsed.netloc.endswith("lero.ie") or parsed.netloc.endswith("pure.ul.ie")
+    """Follow only URLs on UL or whitelisted domains (and their subdomains)."""
+    host = (urlparse(url).hostname or "").lower()
+    return any(host == d or host.endswith("." + d) for d in ALLOWED_DOMAINS)
 
 def clean_html(html: str) -> str:
     soup = BeautifulSoup(html, "html.parser")

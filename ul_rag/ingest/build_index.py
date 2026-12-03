@@ -186,11 +186,13 @@ def build_index(
     embed_model = SentenceTransformer(embed_model_name)
 
     log.info("Encoding embeddings...")
-    embeddings = embed_model.encode(texts, show_progress_bar=True)
+    # Normalised so that the dot product in the retriever is a cosine similarity.
+    embeddings = embed_model.encode(texts, show_progress_bar=True, normalize_embeddings=True)
     embeddings = np.array(embeddings, dtype="float32")
 
     # 4. Build BM25 index
-    tokenized_corpus = [t.split() for t in texts]
+    # Lower-cased to match the query tokenisation in Retriever._sparse_search.
+    tokenized_corpus = [t.lower().split() for t in texts]
     bm25 = BM25Okapi(tokenized_corpus)
 
     # 5. Save index as pickle
@@ -217,15 +219,16 @@ def build_index(
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--input", type=str,
-                        default="/home/maryam_najafi/ul_bot/ul_rag_assistant/data/ul/ul_data.jsonl",
-                        help="Input JSONL corpus.")
-    parser.add_argument("--index_path", type=str,
-                        default="/home/maryam_najafi/ul_bot/ul_rag_assistant/storage/index/ul_index.pkl",
-                        help="Where to store index pickle (overrides INDEX_PATH env).")
-    parser.add_argument("--md_dir", type=str, default="/home/maryam_najafi/ul_bot/ul_rag_assistant/data/ul/md", help="Directory with .md files to include.")
-    parser.add_argument("--pdf_dir", type=str, default="/home/maryam_najafi/ul_bot/ul_rag_assistant/data/ul/pdf", help="Directory with .pdf files to include.")
+    ul_data = settings.data_dir / "ul"
+    parser = argparse.ArgumentParser(description="Build the hybrid (dense + BM25) UL index.")
+    parser.add_argument("--input", type=str, default=str(ul_data / "ul_data.jsonl"),
+                        help="Input JSONL corpus (from ingest_ul_web).")
+    parser.add_argument("--index_path", type=str, default=str(settings.index_path),
+                        help="Where to store the index pickle (default: INDEX_PATH).")
+    parser.add_argument("--md_dir", type=str, default=str(ul_data / "md"),
+                        help="Directory with .md files to include.")
+    parser.add_argument("--pdf_dir", type=str, default=str(ul_data / "pdf"),
+                        help="Directory with .pdf files to include.")
     args = parser.parse_args()
 
     build_index(
