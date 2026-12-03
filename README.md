@@ -42,7 +42,7 @@ offline and the service up during an LLM outage.
 The imports use the package name `ul_rag_assistant`, so keep that folder name when you clone.
 
 ```bash
-git clone https://github.com/MaryNJ1995/ul_rag_assistant.git
+git clone https://github.com/MaryamNajafiAI/ul_rag_assistant.git
 cd ul_rag_assistant
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
@@ -135,4 +135,4 @@ ul_rag_assistant/
 
 ## License
 
-MIT. Built by [Maryam Najafi](https://marynj1995.github.io).
+MIT. Built by [Maryam Najafi](https://maryamnajafiai.github.io).
